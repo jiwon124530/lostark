@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoaCheck | 로아 숙제 체크기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: #0b0f17;
+      color: #f1f5f9;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#0d121d]/90 backdrop-blur border-b border-slate-800/80">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-extrabold text-white shadow-lg">L</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">LoaCheck</h1>
+          <p class="text-[11px] text-slate-400">로스트아크 주간 숙제 &amp; 골드 체크기</p>
+        </div>
+      </div>
+
+      <!-- Summary Gold -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <span class="text-slate-400">남은 일반</span>
+          <span id="totalNormalGold" class="font-bold text-amber-300">0 G</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <span class="text-slate-400">남은 귀속</span>
+          <span id="totalBoundGold" class="font-bold text-sky-300">0 G</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-500/30 flex items-center gap-2">
+          <span class="text-slate-300 font-semibold">총 남은 골드</span>
+          <span id="totalAllGold" class="font-extrabold text-amber-400">0 G</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="rosterSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white cursor-pointer"></select>
+        <button id="addRosterBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+          + 원정대
+        </button>
+        <button id="deleteRosterBtn" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/30 text-xs font-bold transition cursor-pointer">
+          원정대 삭제
+        </button>
+        <button id="openPartyBuilderBtn" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-400/30 text-xs font-bold transition cursor-pointer">
+          ⚔️ 공대 짜기
+        </button>
+        <button id="refreshRosterBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition cursor-pointer">
+          🔄 갱신
+        </button>
+        <button id="openSettingsBtn" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 text-xs font-bold transition cursor-pointer">
+          🔑 API / 원정대 불러오기
+        </button>
+        <button id="openAddCharBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+          + 캐릭터 추가
+        </button>
+        <button id="openRaidDbBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+          레이드 데이터 편집
+        </button>
+        <button id="resetWeeklyBtn" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer">
+          주간 초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-5 space-y-4">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#111827] border border-slate-800/80 rounded-2xl px-4 py-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-1 h-4 rounded-full bg-sky-400"></span>
+        <h2 id="rosterTitle" class="text-sm font-bold text-white">내 원정대 (0)</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggleReorderBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+          순서 변경
+        </button>
+        <button id="toggleAllExtraBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+          기타 레이드 접기
+        </button>
+        <button id="toggleAllFrontierBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+          프론티어 접기
+        </button>
+      </div>
+    </div>
+
+    <!-- Characters Grid -->
+    <div id="charGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"></div>
+  </main>
+
+  <!-- Settings / API Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">🔑 로스트아크 API 연동</h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">API Key (Bearer 토큰 제외)</label>
+          <input id="apiKeyInput" type="password" placeholder="developer-lostark API 키 입력" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">대표 캐릭터 닉네임</label>
+          <input id="mainCharInput" type="text" placeholder="예: 지원이의지원" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          API 키와 대표 닉네임은 현재 브라우저에만 저장됩니다. 이후 상단의 <b class="text-emerald-300">🔄 갱신</b> 버튼으로 기존 체크 기록을 유지한 채 최신 전투력과 신규 캐릭터만 업데이트할 수 있습니다.
+        </p>
+      </div>
+      <div class="px-5 py-3 bg-slate-900/60 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">취소</button>
+        <button id="fetchRosterBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 cursor-pointer">원정대 불러오기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Character Modal -->
+  <div id="addCharModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#111827] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">+ 캐릭터 직접 추가</h3>
+        <button onclick="closeModal('addCharModal')" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">닉네임</label>
+          <input id="newCharName" type="text" placeholder="닉네임" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">직업</label>
+          <input id="newCharClass" type="text" placeholder="예: 도화가" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">아이템 레벨</label>
+            <input id="newCharLv" type="number" step="0.01" placeholder="1750.00" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">전투력</label>
+            <input id="newCharCp" type="number" step="0.1" placeholder="5000" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-900/60 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="closeModal('addCharModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200 cursor-pointer">취소</button>
+        <button id="confirmAddCharBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 cursor-pointer">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raid DB Modal -->
+  <div id="raidDbModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl max-h-[88vh] flex flex-col bg-[#111827] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">레이드 데이터 편집</h3>
+        <button onclick="closeModal('raidDbModal')" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 overflow-auto flex-1">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-800">
+              <th class="py-2 px-2">레이드명</th>
+              <th class="py-2 px-2">난이도</th>
+              <th class="py-2 px-2">입장 Lv</th>
+              <th class="py-2 px-2">최소 전투력</th>
+              <th class="py-2 px-2">일반 골드</th>
+              <th class="py-2 px-2">귀속 골드</th>
+              <th class="py-2 px-2 text-center">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="raidDbTableBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-slate-900/60 border-t border-slate-800 flex justify-between items-center">
+        <button id="addRaidDbItemBtn" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 text-xs font-bold cursor-pointer">+ 레이드 추가</button>
+        <button onclick="closeModal('raidDbModal')" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Party Builder Modal -->
+  <div id="partyBuilderModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl max-h-[88vh] flex flex-col bg-[#111827] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">⚔️ 친구 공격대 자동 편성</h3>
+        <button onclick="closeModal('partyBuilderModal')" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <!-- Quick Add Friend Roster by Nickname -->
+      <div class="px-4 py-3 bg-slate-900/60 border-b border-slate-800 flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-sky-300 shrink-0">친구 원정대 추가:</span>
+        <input id="quickFriendNick" type="text" placeholder="친구 대표 닉네임 입력" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-sky-500" />
+        <button id="quickAddFriendBtn" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold cursor-pointer shrink-0">
+          + 닉네임으로 불러오기
+        </button>
+        <div id="partyRosterBadges" class="w-full flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-2 text-slate-300 font-semibold">
+          대상 레이드
+          <select id="partyRaidFilter" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <option value="ALL">전체 캐릭터</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-2 text-slate-300 font-semibold">
+          파티 인원
+          <select id="partySizeSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <option value="4">4인 파티</option>
+            <option value="8" selected>8인 공격대</option>
+          </select>
+        </label>
+        <button id="generatePartiesBtn" class="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold cursor-pointer">
+          원정대 중복 없이 매칭
+        </button>
+        <button id="copyPartiesBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold cursor-pointer">
+          📋 결과 복사
+        </button>
+      </div>
+      <div id="partyResultContainer" class="p-4 overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'loacheck_state_v5';
+
+    const DEFAULT_RAID_CATALOG = [
+      { id: 'belgardin-nm', name: '벨가르딘', difficulty: '나이트메어', minLv: 1790, minCp: 7000, normalGold: 75000, boundGold: 0 },
+      { id: 'belgardin-ms', name: '벨가르딘', difficulty: '마스터', minLv: 1750, minCp: 4500, normalGold: 46500, boundGold: 15500 },
+      { id: 'belgardin-hd', name: '벨가르딘', difficulty: '하드', minLv: 1720, minCp: 2500, normalGold: 30000, boundGold: 15000 },
+      { id: 'serca-nm', name: '세르카', difficulty: '나이트메어', minLv: 1760, minCp: 5000, normalGold: 48000, boundGold: 16000 },
+      { id: 'serca-ms', name: '세르카', difficulty: '마스터', minLv: 1730, minCp: 3200, normalGold: 25000, boundGold: 25000 },
+      { id: 'serca-hd', name: '세르카', difficulty: '하드', minLv: 1700, minCp: 2000, normalGold: 10500, boundGold: 31500 },
+      { id: 'cathedral-hd', name: '지평의 성당', difficulty: '하드', minLv: 1700, minCp: 1800, normalGold: 0, boundGold: 40000 }
+    ];
+
+    let state = null;
+    let reorderMode = false;
+    let allExtraCollapsed = false;
+    let allFrontierCollapsed = false;
+
+    function createDefaultState() {
+      return {
+        apiKey: '',
+        lastResetKey: getCurrentResetKey(),
+        raidCatalog: JSON.parse(JSON.stringify(DEFAULT_RAID_CATALOG)),
+        rosters: [
+          { id: 'default', name: '내 원정대', mainChar: '', characters: [] }
+        ],
+        activeRosterId: 'default'
+      };
+    }
+
+    function getCurrentResetKey() {
+      const now = new Date();
+      const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000);
+      const day = kst.getDay();
+      const hour = kst.getHours();
+      let daysSinceWed = (day + 4) % 7;
+      if (day === 3 && hour < 6) daysSinceWed = 7;
+      const wed = new Date(kst);
+      wed.setDate(kst.getDate() - daysSinceWed);
+      return `${wed.getFullYear()}-${wed.getMonth() + 1}-${wed.getDate()}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.raidCatalog || !Array.isArray(parsed.raidCatalog)) {
+          parsed.raidCatalog = JSON.parse(JSON.stringify(DEFAULT_RAID_CATALOG));
+        }
+        if (!parsed.rosters || !Array.isArray(parsed.rosters) || parsed.rosters.length === 0) {
+          parsed.rosters = [{ id: 'default', name: '내 원정대', mainChar: '', characters: [] }];
+        }
+        parsed.rosters.forEach(r => {
+          if (!Array.isArray(r.characters)) r.characters = [];
+          r.characters.forEach(c => ensureWeeklyData(c));
+        });
+        return parsed;
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('saveState error:', e);
+      }
+    }
+
+    function getActiveRoster() {
+      return state.rosters.find(r => r.id === state.activeRosterId) || state.rosters[0];
+    }
+
+    function ensureWeeklyData(char) {
+      if (!char.raids || !Array.isArray(char.raids)) {
+        char.raids = recommendRaids(char.level || 0, char.combatPower || 0);
+      }
+      if (!char.weekly) {
+        char.weekly = {
+          paradise: false,
+          compass: false,
+          singleShop: false,
+          frontierOpen: true,
+          extraOpen: true,
+          extraRaids: {},
+          frontier: {
+            legi: { done: false, weekStage: 1, unlockStage: 1 },
+            agma: { done: false, weekStage: 1, unlockStage: 1 },
+            kale: { done: false, weekStage: 1, unlockStage: 1 }
+          }
+        };
+      }
+      if (!char.weekly.extraRaids) char.weekly.extraRaids = {};
+      if (!char.weekly.frontier) {
+        char.weekly.frontier = {
+          legi: { done: false, weekStage: 1, unlockStage: 1 },
+          agma: { done: false, weekStage: 1, unlockStage: 1 },
+          kale: { done: false, weekStage: 1, unlockStage: 1 }
+        };
+      }
+    }
+
+    function recommendRaids(level, combatPower) {
+      const catalog = (state && state.raidCatalog) ? state.raidCatalog : DEFAULT_RAID_CATALOG;
+      const eligible = catalog
+        .filter(r => level >= (r.minLv || 0) && (combatPower === 0 || combatPower >= (r.minCp || 0)))
+        .sort((a, b) => {
+          const totalDiff = ((b.normalGold || 0) + (b.boundGold || 0)) - ((a.normalGold || 0) + (a.boundGold || 0));
+          if (totalDiff !== 0) return totalDiff;
+          return (b.normalGold || 0) - (a.normalGold || 0);
+        });
+
+      const picked = [];
+      const usedNames = new Set();
+      for (const r of eligible) {
+        if (usedNames.has(r.name)) continue;
+        usedNames.add(r.name);
+        picked.push({
+          id: r.id,
+          name: r.name,
+          difficulty: r.difficulty,
+          normalGold: r.normalGold || 0,
+          boundGold: r.boundGold || 0,
+          done: false
+        });
+        if (picked.length >= 2) break;
+      }
+      return picked;
+    }
+
+    function getExtraRaidsForChar(char) {
+      const selectedNames = new Set((char.raids || []).map(r => r.name));
+      const uniqueNames = [];
+      for (const r of state.raidCatalog) {
+        if (!selectedNames.has(r.name) && !uniqueNames.includes(r.name)) {
+          uniqueNames.push(r.name);
+        }
+      }
+      return uniqueNames;
+    }
+
+    function resetAllWeekly() {
+      const roster = getActiveRoster();
+      roster.characters.forEach(c => {
+        ensureWeeklyData(c);
+        (c.raids || []).forEach(r => r.done = false);
+        c.weekly.paradise = false;
+        c.weekly.compass = false;
+        c.weekly.singleShop = false;
+        c.weekly.extraRaids = {};
+        Object.keys(c.weekly.frontier).forEach(k => {
+          c.weekly.frontier[k].done = false;
+        });
+      });
+      state.lastResetKey = getCurrentResetKey();
+      saveState();
+      render();
+      showToast('주간 숙제가 초기화되었습니다.');
+    }
+
+    function checkAutoReset() {
+      const key = getCurrentResetKey();
+      if (state.lastResetKey !== key) {
+        resetAllWeekly();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-white shadow-xl transition-opacity duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function diffBadgeClass(diff) {
+      if (diff === '나이트메어') return 'bg-purple-500/20 text-purple-300 border-purple-400/30';
+      if (diff === '마스터') return 'bg-amber-500/20 text-amber-300 border-amber-400/30';
+      return 'bg-rose-500/20 text-rose-300 border-rose-400/30';
+    }
+
+    function toggleRaidDone(charId, raidIdx) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char || !char.raids[raidIdx]) return;
+      char.raids[raidIdx].done = !char.raids[raidIdx].done;
+      saveState();
+      render();
+    }
+
+    function toggleExtraRaid(charId, raidName) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      char.weekly.extraRaids[raidName] = !char.weekly.extraRaids[raidName];
+      saveState();
+      render();
+    }
+
+    function toggleExtraOpen(charId) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      char.weekly.extraOpen = !char.weekly.extraOpen;
+      saveState();
+      render();
+    }
+
+    function toggleFrontierOpen(charId) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      char.weekly.frontierOpen = !char.weekly.frontierOpen;
+      saveState();
+      render();
+    }
+
+    function toggleFrontierDone(charId, key) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      char.weekly.frontier[key].done = !char.weekly.frontier[key].done;
+      saveState();
+      render();
+    }
+
+    function updateFrontierStage(charId, key, field, val) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      const num = parseInt(val, 10) || 1;
+      char.weekly.frontier[key][field] = num;
+      if (field === 'weekStage' && num > char.weekly.frontier[key].unlockStage) {
+        char.weekly.frontier[key].unlockStage = num;
+      }
+      saveState();
+      render();
+    }
+
+    function toggleWeekly(charId, key) {
+      const roster = getActiveRoster();
+      const char = roster.characters.find(c => c.id === charId);
+      if (!char) return;
+      ensureWeeklyData(char);
+      char.weekly[key] = !char.weekly[key];
+      saveState();
+      render();
+    }
+
+    function moveChar(index, dir) {
+      const roster = getActiveRoster();
+      const target = index + dir;
+      if (target < 0 || target >= roster.characters.length) return;
+      const temp = roster.characters[index];
+      roster.characters[index] = roster.characters[target];
+      roster.characters[target] = temp;
+      saveState();
+      render();
+    }
+
+    function deleteChar(charId) {
+      const roster = getActiveRoster();
+      roster.characters = roster.characters.filter(c => c.id !== charId);
+      saveState();
+      render();
+      showToast('캐릭터가 삭제되었습니다.');
+    }
+
+    function renderRaidDbTable() {
+      const tbody = document.getElementById('raidDbTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = state.raidCatalog.map((r, i) => `
+        <tr>
+          <td class="py-1.5 px-2"><input value="${r.name}" onchange="updateRaidDbField(${i}, 'name', this.value)" class="w-28 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2"><input value="${r.difficulty}" onchange="updateRaidDbField(${i}, 'difficulty', this.value)" class="w-24 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2"><input type="number" value="${r.minLv}" onchange="updateRaidDbField(${i}, 'minLv', this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2"><input type="number" value="${r.minCp}" onchange="updateRaidDbField(${i}, 'minCp', this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2"><input type="number" value="${r.normalGold}" onchange="updateRaidDbField(${i}, 'normalGold', this.value)" class="w-24 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2"><input type="number" value="${r.boundGold}" onchange="updateRaidDbField(${i}, 'boundGold', this.value)" class="w-24 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white" /></td>
+          <td class="py-1.5 px-2 text-center"><button onclick="deleteRaidDbItem(${i})" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 cursor-pointer">삭제</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function updateRaidDbField(idx, field, val) {
+      if (!state.raidCatalog[idx]) return;
+      if (['minLv', 'minCp', 'normalGold', 'boundGold'].includes(field)) {
+        state.raidCatalog[idx][field] = parseInt(val, 10) || 0;
+      } else {
+        state.raidCatalog[idx][field] = val.trim();
+      }
+      saveState();
+      render();
+    }
+
+    function deleteRaidDbItem(idx) {
+      state.raidCatalog.splice(idx, 1);
+      saveState();
+      renderRaidDbTable();
+      render();
+    }
+
+    function makeStageOptions(selected) {
+      let opts = '';
+      for (let i = 1; i <= 20; i++) {
+        opts += `<option value="${i}" ${i === selected ? 'selected' : ''}>${i}단</option>`;
+      }
+      return opts;
+    }
+
+    function render() {
+      const roster = getActiveRoster();
+      const rosterSelect = document.getElementById('rosterSelect');
+      if (rosterSelect) {
+        rosterSelect.innerHTML = state.rosters.map(r =>
+          `<option value="${r.id}" ${r.id === state.activeRosterId ? 'selected' : ''}>${r.name} (${r.characters.length})</option>`
+        ).join('');
+      }
+      const deleteRosterBtn = document.getElementById('deleteRosterBtn');
+      if (deleteRosterBtn) {
+        deleteRosterBtn.classList.toggle('hidden', state.rosters.length <= 1);
+      }
+      document.getElementById('rosterTitle').textContent = `${roster.name} (${roster.characters.length})`;
+
+      let remainNormal = 0;
+      let remainBound = 0;
+      roster.characters.forEach(c => {
+        (c.raids || []).forEach(r => {
+          if (!r.done) {
+            remainNormal += (r.normalGold || 0);
+            remainBound += (r.boundGold || 0);
+          }
+        });
+      });
+      document.getElementById('totalNormalGold').textContent = remainNormal.toLocaleString() + ' G';
+      document.getElementById('totalBoundGold').textContent = remainBound.toLocaleString() + ' G';
+      document.getElementById('totalAllGold').textContent = (remainNormal + remainBound).toLocaleString() + ' G';
+
+      const grid = document.getElementById('charGrid');
+      if (roster.characters.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-20 text-center bg-[#111827] border border-dashed border-slate-700 rounded-2xl space-y-4">
+            <p class="text-slate-300 font-semibold">아직 등록된 캐릭터가 없습니다.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button onclick="openModal('settingsModal')" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 cursor-pointer">🔑 API로 내 원정대 불러오기</button>
+              <button onclick="openModal('addCharModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer">+ 캐릭터 직접 추가</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = roster.characters.map((c, idx) => {
+        ensureWeeklyData(c);
+        const raidDoneCount = (c.raids || []).filter(r => r.done).length;
+        const extraNames = getExtraRaidsForChar(c);
+        const extraDoneCount = extraNames.filter(n => c.weekly.extraRaids[n]).length;
+        const f = c.weekly.frontier;
+        const frontierDoneCount = [f.legi.done, f.agma.done, f.kale.done].filter(Boolean).length;
+        const weeklyDoneCount = (frontierDoneCount === 3 ? 1 : 0) + (c.weekly.paradise ? 1 : 0) + (c.weekly.compass ? 1 : 0) + (c.weekly.singleShop ? 1 : 0);
+
+        const imgHtml = c.image
+          ? `<img src="${c.image}" alt="${c.name}" class="w-24 h-28 object-cover object-top rounded-lg bg-slate-900 shrink-0" onerror="this.style.display='none'" />`
+          : `<div class="w-24 h-28 rounded-lg bg-slate-800/80 flex items-center justify-center text-slate-500 text-xs shrink-0">No Img</div>`;
+
+        return `
+          <article class="relative bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+            ${reorderMode ? `
+              <div class="absolute top-2 right-2 z-20 flex items-center gap-1">
+                <button onclick="moveChar(${idx}, -1)" class="w-6 h-6 rounded bg-slate-900/90 border border-slate-600 text-white text-xs cursor-pointer">◀</button>
+                <button onclick="moveChar(${idx}, 1)" class="w-6 h-6 rounded bg-slate-900/90 border border-slate-600 text-white text-xs cursor-pointer">▶</button>
+                <button onclick="deleteChar('${c.id}')" class="w-6 h-6 rounded bg-rose-600/90 border border-rose-400 text-white text-xs font-bold cursor-pointer">✕</button>
+              </div>
+            ` : ''}
+
+            <!-- Top Profile Header -->
+            <div class="p-3 bg-gradient-to-br from-[#161e2e] to-[#0f1623] border-b border-slate-800/80 flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-sm font-extrabold text-white truncate">${c.name}</div>
+                <div class="text-[11px] text-slate-400 truncate">${c.className || '직업 미지정'}</div>
+                <div class="pt-1 text-xs font-bold text-slate-100">Lv. ${Number(c.level || 0).toFixed(2)}</div>
+                <div class="inline-block px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-300">
+                  전투력 ${Number(c.combatPower || 0).toLocaleString()}
+                </div>
+              </div>
+              ${imgHtml}
+            </div>
+
+            <!-- Weekly Raids (Top 2) -->
+            <div class="p-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-200">주간 레이드</span>
+                <span class="text-slate-400 font-semibold">${raidDoneCount}/${(c.raids || []).length}</span>
+              </div>
+              ${(c.raids || []).map((r, rIdx) => `
+                <div onclick="toggleRaidDone('${c.id}', ${rIdx})" class="p-2.5 rounded-xl border ${r.done ? 'bg-slate-900/40 border-slate-800 opacity-55' : 'bg-[#172030] border-slate-700/80 hover:border-slate-500'} flex items-center justify-between gap-2 cursor-pointer transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-white truncate">${r.name}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${diffBadgeClass(r.difficulty)}">${r.difficulty}</span>
+                    </div>
+                    <div class="mt-1 text-[11px] flex items-center gap-2">
+                      <span class="text-amber-300 font-semibold">🟡 ${(r.normalGold || 0).toLocaleString()} G</span>
+                      <span class="text-slate-400">귀속 ${(r.boundGold || 0).toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div class="w-5 h-5 rounded border flex items-center justify-center shrink-0 ${r.done ? 'bg-sky-400 border-sky-300 text-slate-950 font-black text-xs' : 'border-slate-500'}">
+                    ${r.done ? '✓' : ''}
+                  </div>
+                </div>
+              `).join('')}
+
+              <!-- Extra Raids (Collapsible, No Gold) -->
+              ${extraNames.length > 0 ? `
+                <div class="pt-1 space-y-1.5">
+                  <button onclick="toggleExtraOpen('${c.id}')" class="w-full flex items-center justify-between text-xs text-slate-300 hover:text-white cursor-pointer">
+                    <span class="font-semibold">기타 레이드 (골드 X)</span>
+                    <span class="text-slate-400">${extraDoneCount}/${extraNames.length} ${c.weekly.extraOpen ? '▲' : '▼'}</span>
+                  </button>
+                  ${c.weekly.extraOpen ? `
+                    <div class="space-y-1">
+                      ${extraNames.map(name => {
+                        const done = !!c.weekly.extraRaids[name];
+                        return `
+                          <div onclick="toggleExtraRaid('${c.id}', '${name}')" class="px-2.5 py-1.5 rounded-lg border ${done ? 'bg-slate-900/40 border-slate-800 opacity-60' : 'bg-[#151c29] border-slate-700/70'} flex items-center justify-between cursor-pointer">
+                            <div class="flex items-center gap-2">
+                              <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${done ? 'bg-sky-400 border-sky-300 text-slate-950 font-black' : 'border-slate-500'}">${done ? '✓' : ''}</span>
+                              <span class="text-xs text-slate-200">${name}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400">골드 X</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Weekly Tasks -->
+            <div class="mt-auto p-3 pt-2 border-t border-slate-800/80 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-200">주간 숙제</span>
+                <span class="text-slate-400 font-semibold">${weeklyDoneCount}/4</span>
+              </div>
+
+              <!-- Guardian Frontier -->
+              <div class="rounded-xl bg-[#151d2b] border border-slate-700/70 overflow-hidden">
+                <button onclick="toggleFrontierOpen('${c.id}')" class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-200 hover:bg-slate-800/50 cursor-pointer">
+                  <span>가디언 프론티어 ${frontierDoneCount}/3</span>
+                  <span>${c.weekly.frontierOpen ? '▲' : '▼'}</span>
+                </button>
+                ${c.weekly.frontierOpen ? `
+                  <div class="px-2.5 pb-2.5 space-y-1.5">
+                    ${[
+                      { key: 'legi', label: '레기' },
+                      { key: 'agma', label: '아그' },
+                      { key: 'kale', label: '칼엘' }
+                    ].map(g => {
+                      const gd = c.weekly.frontier[g.key];
+                      return `
+                        <div class="flex items-center justify-between gap-1 text-[11px]">
+                          <button onclick="toggleFrontierDone('${c.id}', '${g.key}')" class="flex items-center gap-1.5 cursor-pointer">
+                            <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${gd.done ? 'bg-sky-400 border-sky-300 text-slate-950 font-black' : 'border-slate-500'}">${gd.done ? '✓' : ''}</span>
+                            <span class="font-semibold text-slate-200">${g.label}</span>
+                          </button>
+                          <div class="flex items-center gap-1">
+                            <select onchange="updateFrontierStage('${c.id}', '${g.key}', 'weekStage', this.value)" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-white cursor-pointer">
+                              ${makeStageOptions(gd.weekStage)}
+                            </select>
+                            <span class="text-slate-500">/</span>
+                            <select onchange="updateFrontierStage('${c.id}', '${g.key}', 'unlockStage', this.value)" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-300 cursor-pointer">
+                              ${makeStageOptions(gd.unlockStage)}
+                            </select>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- 3 Weekly Buttons (낙원 / 나침반 / 싱글상점) -->
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[
+                  { key: 'paradise', label: '낙원' },
+                  { key: 'compass', label: '나침반' },
+                  { key: 'singleShop', label: '싱글상점' }
+                ].map(item => {
+                  const done = !!c.weekly[item.key];
+                  return `
+                    <button onclick="toggleWeekly('${c.id}', '${item.key}')" class="py-2 rounded-xl border text-[11px] font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition ${done ? 'bg-sky-500/15 border-sky-400/60 text-sky-200' : 'bg-[#151d2b] border-slate-700/70 text-slate-300 hover:border-slate-500'}">
+                      <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] ${done ? 'bg-sky-400 border-sky-300 text-slate-950 font-black' : 'border-slate-500'}">${done ? '✓' : ''}</span>
+                      <span>${item.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function fetchLostArkRoster(overrideApiKey, overrideMainChar) {
+      const apiKey = (overrideApiKey !== undefined ? overrideApiKey : document.getElementById('apiKeyInput').value).trim();
+      const mainChar = (overrideMainChar !== undefined ? overrideMainChar : document.getElementById('mainCharInput').value).trim();
+      if (!apiKey || !mainChar) {
+        openModal('settingsModal');
+        showToast('API 키와 대표 캐릭터 닉네임을 입력해 주세요.');
+        return;
+      }
+
+      try {
+        showToast('원정대 정보를 불러오는 중...');
+        const headers = { Authorization: `bearer ${apiKey}`, accept: 'application/json' };
+        const res = await fetch(`https://developer-lostark.game.onstove.com/characters/${encodeURIComponent(mainChar)}/siblings`, { headers });
+        if (!res.ok) throw new Error(`API 오류 (${res.status})`);
+        const siblings = await res.json();
+        if (!Array.isArray(siblings) || siblings.length === 0) throw new Error('캐릭터를 찾을 수 없습니다.');
+
+        const roster = getActiveRoster();
+        state.apiKey = apiKey;
+        roster.mainChar = mainChar;
+        if (roster.name.startsWith('내 원정대') || roster.name.startsWith('친구 원정대')) {
+          roster.name = mainChar;
+        }
+
+        const existingMap = new Map(roster.characters.map(c => [c.name, c]));
+        const fetchedNames = new Set();
+
+        const sorted = siblings.sort((a, b) => {
+          const lvA = parseFloat(String(a.ItemAvgLevel || '0').replace(/,/g, ''));
+          const lvB = parseFloat(String(b.ItemAvgLevel || '0').replace(/,/g, ''));
+          return lvB - lvA;
+        });
+
+        for (const s of sorted) {
+          const name = s.CharacterName;
+          fetchedNames.add(name);
+          const lv = parseFloat(String(s.ItemAvgLevel || '0').replace(/,/g, '')) || 0;
+          let img = '';
+          let cp = 0;
+
+          try {
+            const pRes = await fetch(`https://developer-lostark.game.onstove.com/armories/characters/${encodeURIComponent(name)}/profiles`, { headers });
+            if (pRes.ok) {
+              const profile = await pRes.json();
+              if (profile) {
+                img = profile.CharacterImage || '';
+                const cpStr = profile.CombatPower || '0';
+                cp = parseFloat(String(cpStr).replace(/,/g, '')) || 0;
+              }
+            }
+          } catch {}
+
+          const existing = existingMap.get(name);
+          if (existing) {
+            existing.level = lv;
+            existing.className = s.CharacterClassName || existing.className;
+            if (img) existing.image = img;
+            if (cp > 0) existing.combatPower = cp;
+            ensureWeeklyData(existing);
+          } else {
+            const newChar = {
+              id: 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name,
+              className: s.CharacterClassName || '',
+              level: lv,
+              combatPower: cp,
+              image: img,
+              raids: recommendRaids(lv, cp)
+            };
+            ensureWeeklyData(newChar);
+            roster.characters.push(newChar);
+          }
+        }
+
+        saveState();
+        closeModal('settingsModal');
+        render();
+        showToast(`${mainChar} 원정대 갱신 완료!`);
+      } catch (err) {
+        showToast(err.message || 'API 호출 중 오류가 발생했습니다.');
+      }
+    }
+
+    let lastGeneratedPartiesText = '';
+
+    function renderPartyRosterBadges() {
+      const box = document.getElementById('partyRosterBadges');
+      if (!box) return;
+      box.innerHTML = state.rosters.map(r => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200">
+          ${r.name} (${r.characters.length})
+          ${state.rosters.length > 1 ? `<button onclick="removeRoster('${r.id}')" class="text-rose-400 hover:text-rose-300 font-bold cursor-pointer">&times;</button>` : ''}
+        </span>
+      `).join('');
+    }
+
+    function removeRoster(id) {
+      if (state.rosters.length <= 1) return;
+      state.rosters = state.rosters.filter(r => r.id !== id);
+      if (state.activeRosterId === id) {
+        state.activeRosterId = state.rosters[0].id;
+      }
+      saveState();
+      render();
+      renderPartyRosterBadges();
+      generateBalancedParties();
+    }
+
+    async function quickAddFriendByNick() {
+      const nickInput = document.getElementById('quickFriendNick');
+      const nick = nickInput.value.trim();
+      if (!nick) return showToast('친구 대표 닉네임을 입력해 주세요.');
+      if (!state.apiKey) {
+        openModal('settingsModal');
+        return showToast('먼저 내 API 키를 한 번 저장해 주세요.');
+      }
+
+      try {
+        showToast(`${nick} 친구 원정대 불러오는 중...`);
+        const headers = { Authorization: `bearer ${state.apiKey}`, accept: 'application/json' };
+        const res = await fetch(`https://developer-lostark.game.onstove.com/characters/${encodeURIComponent(nick)}/siblings`, { headers });
+        if (!res.ok) throw new Error(`API 오류 (${res.status})`);
+        const siblings = await res.json();
+        if (!Array.isArray(siblings) || siblings.length === 0) throw new Error('캐릭터를 찾을 수 없습니다.');
+
+        const sorted = siblings.sort((a, b) => {
+          const lvA = parseFloat(String(a.ItemAvgLevel || '0').replace(/,/g, ''));
+          const lvB = parseFloat(String(b.ItemAvgLevel || '0').replace(/,/g, ''));
+          return lvB - lvA;
+        });
+
+        const chars = [];
+        for (const s of sorted) {
+          const lv = parseFloat(String(s.ItemAvgLevel || '0').replace(/,/g, '')) || 0;
+          let img = '';
+          let cp = 0;
+          try {
+            const pRes = await fetch(`https://developer-lostark.game.onstove.com/armories/characters/${encodeURIComponent(s.CharacterName)}/profiles`, { headers });
+            if (pRes.ok) {
+              const profile = await pRes.json();
+              if (profile) {
+                img = profile.CharacterImage || '';
+                cp = parseFloat(String(profile.CombatPower || '0').replace(/,/g, '')) || 0;
+              }
+            }
+          } catch {}
+          const ch = {
+            id: 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: s.CharacterName,
+            className: s.CharacterClassName || '',
+            level: lv,
+            combatPower: cp,
+            image: img,
+            raids: recommendRaids(lv, cp)
+          };
+          ensureWeeklyData(ch);
+          chars.push(ch);
+        }
+
+        const existing = state.rosters.find(r => r.mainChar === nick || r.name === nick);
+        if (existing) {
+          existing.characters = chars;
+          existing.mainChar = nick;
+          existing.name = nick;
+        } else {
+          state.rosters.push({
+            id: 'r-' + Date.now(),
+            name: nick,
+            mainChar: nick,
+            characters: chars
+          });
+        }
+
+        nickInput.value = '';
+        saveState();
+        render();
+        renderPartyRosterBadges();
+        generateBalancedParties();
+        showToast(`${nick} 친구 원정대(${chars.length}캐릭)가 공대에 추가되었습니다!`);
+      } catch (err) {
+        showToast(err.message || '친구 원정대 불러오기 실패');
+      }
+    }
+
+    function populatePartyRaidFilter() {
+      const select = document.getElementById('partyRaidFilter');
+      if (!select) return;
+      select.innerHTML = `<option value="ALL">전체 캐릭터 (레벨순)</option>` +
+        state.raidCatalog.map(r =>
+          `<option value="${r.id}">${r.name} ${r.difficulty} (Lv.${r.minLv}+ / 전투력 ${r.minCp}+)</option>`
+        ).join('');
+    }
+
+    function generateBalancedParties() {
+      const raidId = document.getElementById('partyRaidFilter').value;
+      const partySize = parseInt(document.getElementById('partySizeSelect').value, 10) || 8;
+      const targetRaid = raidId === 'ALL' ? null : state.raidCatalog.find(r => r.id === raidId);
+      const container = document.getElementById('partyResultContainer');
+      if (!container) return;
+
+      // Gather eligible characters across ALL rosters (TOP 6 by combat power per roster)
+      const pool = [];
+      state.rosters.forEach(r => {
+        const top6 = [...(r.characters || [])]
+          .sort((a, b) => (Number(b.combatPower || 0) - Number(a.combatPower || 0)) || (Number(b.level || 0) - Number(a.level || 0)))
+          .slice(0, 6);
+
+        top6.forEach(c => {
+          const lv = Number(c.level || 0);
+          const cp = Number(c.combatPower || 0);
+          if (targetRaid) {
+            if (lv < (targetRaid.minLv || 0)) return;
+            if (cp > 0 && cp < (targetRaid.minCp || 0)) return;
+          }
+          pool.push({
+            name: c.name,
+            className: c.className || '',
+            level: lv,
+            combatPower: cp,
+            rosterId: r.id,
+            rosterName: r.name
+          });
+        });
+      });
+
+      if (pool.length === 0) {
+        lastGeneratedPartiesText = '';
+        container.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400">해당 레이드의 레벨·전투력 조건을 충족하는 캐릭터가 없습니다. 친구 원정대를 더 추가하거나 다른 난이도를 선택해 보세요.</div>`;
+        return;
+      }
+
+      // Sort descending by combatPower (then level)
+      pool.sort((a, b) => (b.combatPower - a.combatPower) || (b.level - a.level));
+
+      // Place each character into a party that does NOT already contain someone from the SAME roster!
+      const parties = [];
+      for (const char of pool) {
+        let bestParty = null;
+        let bestAvg = Infinity;
+
+        for (const p of parties) {
+          if (p.members.length >= partySize) continue;
+          if (p.rosterIds.has(char.rosterId)) continue; // Same person duplicate prevention
+          const avg = p.members.length ? p.totalCp / p.members.length : 0;
+          if (avg < bestAvg) {
+            bestAvg = avg;
+            bestParty = p;
+          }
+        }
+
+        if (!bestParty) {
+          bestParty = { members: [], rosterIds: new Set(), totalCp: 0 };
+          parties.push(bestParty);
+        }
+        bestParty.members.push(char);
+        bestParty.rosterIds.add(char.rosterId);
+        bestParty.totalCp += char.combatPower;
+      }
+
+      const raidLabel = targetRaid ? `${targetRaid.name} ${targetRaid.difficulty}` : '전체 레이드';
+      const lines = [`=== ${raidLabel} 공격대 편성 (원정대별 상위 6캐릭 / 중복 X) ===`, ''];
+      container.innerHTML = parties.map((p, i) => {
+        const avgCp = p.members.length ? Math.round(p.totalCp / p.members.length) : 0;
+        lines.push(`[${i + 1}번 파티] ${p.members.length}명 / 평균 전투력 ${avgCp.toLocaleString()}`);
+        p.members.forEach(m => {
+          lines.push(`- ${m.name} (${m.className || '직업미정'} / ${m.rosterName} / Lv.${m.level.toFixed(0)}) : ${m.combatPower.toLocaleString()}`);
+        });
+        lines.push('');
+
+        return `
+          <div class="rounded-xl bg-[#151d2b] border border-slate-700/80 p-3 space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="font-bold text-white">${i + 1}번 파티 (${p.members.length}명)</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">평균 ${avgCp.toLocaleString()}</span>
+            </div>
+            <div class="space-y-1">
+              ${p.members.map(m => `
+                <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-900/60 px-2.5 py-1.5 rounded-lg">
+                  <div class="min-w-0 truncate">
+                    <span class="font-bold text-slate-100">${m.name}</span>
+                    <span class="text-slate-400 ml-1">${m.className} · ${m.rosterName} · Lv.${m.level.toFixed(0)}</span>
+                  </div>
+                  <span class="font-semibold text-rose-300 shrink-0">${m.combatPower.toLocaleString()}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lastGeneratedPartiesText = lines.join('\n').trim();
+    }
+
+    function copyPartiesResult() {
+      if (!lastGeneratedPartiesText) return showToast('먼저 자동 편성을 실행해 주세요.');
+      const ta = document.createElement('textarea');
+      ta.value = lastGeneratedPartiesText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('편성 결과를 클립보드에 복사했습니다!');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      state = loadState();
+      checkAutoReset();
+
+      document.getElementById('rosterSelect').addEventListener('change', (e) => {
+        state.activeRosterId = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('addRosterBtn').addEventListener('click', () => {
+        const newId = 'r-' + Date.now();
+        state.rosters.push({
+          id: newId,
+          name: `친구 원정대 ${state.rosters.length}`,
+          mainChar: '',
+          characters: []
+        });
+        state.activeRosterId = newId;
+        saveState();
+        render();
+        showToast('새 원정대가 추가되었습니다. API 또는 직접 추가로 캐릭터를 등록해 보세요!');
+      });
+
+      document.getElementById('deleteRosterBtn').addEventListener('click', () => {
+        const roster = getActiveRoster();
+        if (state.rosters.length <= 1) return;
+        const name = roster.name;
+        removeRoster(roster.id);
+        showToast(`${name} 원정대가 삭제되었습니다.`);
+      });
+
+      document.getElementById('openPartyBuilderBtn').addEventListener('click', () => {
+        populatePartyRaidFilter();
+        renderPartyRosterBadges();
+        generateBalancedParties();
+        openModal('partyBuilderModal');
+      });
+
+      document.getElementById('quickAddFriendBtn').addEventListener('click', quickAddFriendByNick);
+      document.getElementById('quickFriendNick').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') quickAddFriendByNick();
+      });
+
+      document.getElementById('generatePartiesBtn').addEventListener('click', generateBalancedParties);
+      document.getElementById('copyPartiesBtn').addEventListener('click', copyPartiesResult);
+
+      document.getElementById('refreshRosterBtn').addEventListener('click', () => {
+        const roster = getActiveRoster();
+        const savedMain = roster.mainChar || (roster.name !== '내 원정대' ? roster.name : '');
+        fetchLostArkRoster(state.apiKey || '', savedMain);
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        const roster = getActiveRoster();
+        document.getElementById('apiKeyInput').value = state.apiKey || '';
+        document.getElementById('mainCharInput').value = roster.mainChar || (roster.name !== '내 원정대' ? roster.name : '');
+        openModal('settingsModal');
+      });
+
+      document.getElementById('fetchRosterBtn').addEventListener('click', () => fetchLostArkRoster());
+
+      document.getElementById('openAddCharBtn').addEventListener('click', () => openModal('addCharModal'));
+      document.getElementById('confirmAddCharBtn').addEventListener('click', () => {
+        const name = document.getElementById('newCharName').value.trim();
+        const className = document.getElementById('newCharClass').value.trim();
+        const level = parseFloat(document.getElementById('newCharLv').value) || 0;
+        const combatPower = parseFloat(document.getElementById('newCharCp').value) || 0;
+        if (!name) return showToast('닉네임을 입력해 주세요.');
+        const roster = getActiveRoster();
+        const newChar = {
+          id: 'c-' + Date.now(),
+          name, className, level, combatPower, image: '',
+          raids: recommendRaids(level, combatPower)
+        };
+        ensureWeeklyData(newChar);
+        roster.characters.push(newChar);
+        saveState();
+        closeModal('addCharModal');
+        render();
+        showToast(`${name} 캐릭터가 추가되었습니다.`);
+      });
+
+      document.getElementById('openRaidDbBtn').addEventListener('click', () => {
+        renderRaidDbTable();
+        openModal('raidDbModal');
+      });
+
+      document.getElementById('addRaidDbItemBtn').addEventListener('click', () => {
+        state.raidCatalog.push({
+          id: 'custom-' + Date.now(),
+          name: '신규 레이드',
+          difficulty: '하드',
+          minLv: 1700,
+          minCp: 0,
+          normalGold: 0,
+          boundGold: 0
+        });
+        saveState();
+        renderRaidDbTable();
+        render();
+      });
+
+      document.getElementById('resetWeeklyBtn').addEventListener('click', resetAllWeekly);
+
+      document.getElementById('toggleReorderBtn').addEventListener('click', (e) => {
+        reorderMode = !reorderMode;
+        e.currentTarget.textContent = reorderMode ? '순서 변경 완료' : '순서 변경';
+        render();
+      });
+
+      document.getElementById('toggleAllExtraBtn').addEventListener('click', (e) => {
+        allExtraCollapsed = !allExtraCollapsed;
+        getActiveRoster().characters.forEach(c => {
+          ensureWeeklyData(c);
+          c.weekly.extraOpen = !allExtraCollapsed;
+        });
+        e.currentTarget.textContent = allExtraCollapsed ? '기타 레이드 펼치기' : '기타 레이드 접기';
+        saveState();
+        render();
+      });
+
+      document.getElementById('toggleAllFrontierBtn').addEventListener('click', (e) => {
+        allFrontierCollapsed = !allFrontierCollapsed;
+        getActiveRoster().characters.forEach(c => {
+          ensureWeeklyData(c);
+          c.weekly.frontierOpen = !allFrontierCollapsed;
+        });
+        e.currentTarget.textContent = allFrontierCollapsed ? '프론티어 펼치기' : '프론티어 접기';
+        saveState();
+        render();
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
