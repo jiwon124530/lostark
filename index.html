@@ -335,13 +335,18 @@
         };
       }
       if (!char.weekly.extraRaids) char.weekly.extraRaids = {};
-      if (!char.weekly.frontier) {
-        char.weekly.frontier = {
-          legi: { done: false, weekStage: 1, unlockStage: 1 },
-          agma: { done: false, weekStage: 1, unlockStage: 1 },
-          kale: { done: false, weekStage: 1, unlockStage: 1 }
-        };
+      if (!char.weekly.frontier || typeof char.weekly.frontier !== 'object') {
+        char.weekly.frontier = {};
       }
+      ['legi', 'agma', 'kale'].forEach(k => {
+        if (!char.weekly.frontier[k] || typeof char.weekly.frontier[k] !== 'object') {
+          char.weekly.frontier[k] = { done: false, weekStage: 1, unlockStage: 1 };
+        } else {
+          if (typeof char.weekly.frontier[k].done !== 'boolean') char.weekly.frontier[k].done = false;
+          if (!char.weekly.frontier[k].weekStage) char.weekly.frontier[k].weekStage = 1;
+          if (!char.weekly.frontier[k].unlockStage) char.weekly.frontier[k].unlockStage = 1;
+        }
+      });
     }
 
     function recommendRaids(level, combatPower) {
